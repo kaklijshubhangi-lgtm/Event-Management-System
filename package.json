@@ -1,0 +1,20 @@
+{
+  "name": "event-management-system",
+  "version": "1.0.0",
+  "description": "Event Management System using MERN Stack",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kaklijshubhangi-lgtm/Event-Management-System.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/kaklijshubhangi-lgtm/Event-Management-System/issues"
+  },
+  "homepage": "https://github.com/kaklijshubhangi-lgtm/Event-Management-System#readme"
+}
