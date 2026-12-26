@@ -1,134 +1,54 @@
-const express = require("express");
-const mongoose = require("mongoose");
-const cors = require("cors");
-const bcrypt = require("bcryptjs");
-const { MongoMemoryServer } = require("mongodb-memory-server");
+    // Event Schema
+    const eventSchema = new mongoose.Schema({
+      title: { type: String, required: true },
+      date: { type: String, required: true },
+      location: { type: String, required: true },
+      description: { type: String, required: true }
+    });
 
-const app = express();
+    const Event = mongoose.model("Event", eventSchema);
 
-app.use(cors());
-app.use(express.json());
-
-// User Schema
-const userSchema = new mongoose.Schema({
-  fullName: {
-    type: String,
-    required: true
-  },
-  email: {
-    type: String,
-    required: true,
-    unique: true
-  },
-  password: {
-    type: String,
-    required: true
-  }
-});
-
-const User = mongoose.model("User", userSchema);
-
-// Start Server
-async function startServer() {
-  try {
-    const mongoServer = await MongoMemoryServer.create();
-    const mongoURI = mongoServer.getUri();
-
-    await mongoose.connect(mongoURI);
-
-    console.log("MongoDB Connected!");
-
-    // Register API
-    app.post("/register", async (req, res) => {
+    // Add Event - POST
+    app.post("/events", async (req, res) => {
       try {
-        const { fullName, email, password } = req.body;
-
-        if (!fullName || !email || !password) {
-          return res.status(400).json({
-            message: "All fields are required"
-          });
+        const { title, date, location, description } = req.body;
+        if (!title || !date || !location || !description) {
+          return res.status(400).json({ message: "All fields are required" });
         }
-
-        const existingUser = await User.findOne({ email });
-
-        if (existingUser) {
-          return res.status(400).json({
-            message: "Email already registered"
-          });
-        }
-
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        const newUser = new User({
-          fullName,
-          email,
-          password: hashedPassword
-        });
-
-        await newUser.save();
-
-        res.status(201).json({
-          message: "Registration successful!"
-        });
-
+        const newEvent = new Event({ title, date, location, description });
+        await newEvent.save();
+        res.status(201).json({ message: "Event added successfully!", event: newEvent });
       } catch (error) {
-        res.status(500).json({
-          message: "Registration failed"
-        });
+        res.status(500).json({ message: "Failed to add event" });
       }
     });
 
-    // Login API
-    app.post("/login", async (req, res) => {
+    // View Events - GET
+    app.get("/events", async (req, res) => {
       try {
-        const { email, password } = req.body;
-
-        const user = await User.findOne({ email });
-
-        if (!user) {
-          return res.status(400).json({
-            message: "User not found"
-          });
-        }
-
-        const isMatch = await bcrypt.compare(
-          password,
-          user.password
-        );
-
-        if (!isMatch) {
-          return res.status(400).json({
-            message: "Invalid password"
-          });
-        }
-
-        res.json({
-          message: "Login successful!",
-          user: {
-            id: user._id,
-            fullName: user.fullName,
-            email: user.email
-          }
-        });
-
+        const events = await Event.find();
+        res.json(events);
       } catch (error) {
-        res.status(500).json({
-          message: "Login failed"
-        });
+        res.status(500).json({ message: "Failed to fetch events" });
       }
     });
 
-    app.get("/", (req, res) => {
-      res.send("Event Management API is running!");
+    // Edit Event - PUT
+    app.put("/events/:id", async (req, res) => {
+      try {
+        const updated = await Event.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        res.json({ message: "Event updated successfully!", event: updated });
+      } catch (error) {
+        res.status(500).json({ message: "Failed to update event" });
+      }
     });
 
-    app.listen(5000, () => {
-      console.log("Server running on port 5000");
+    // Delete Event - DELETE
+    app.delete("/events/:id", async (req, res) => {
+      try {
+        await Event.findByIdAndDelete(req.params.id);
+        res.json({ message: "Event deleted successfully!" });
+      } catch (error) {
+        res.status(500).json({ message: "Failed to delete event" });
+      }
     });
-
-  } catch (error) {
-    console.log("Server Error:", error);
-  }
-}
-
-startServer();
